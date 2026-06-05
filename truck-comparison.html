@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EV Truck Dimension Comparison</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1117;color:#e6edf3;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+
+/* HEADER */
+header{padding:15px 28px;border-bottom:1px solid #21262d;background:linear-gradient(135deg,#161b22,#0d1117);display:flex;align-items:center;gap:16px}
+header h1{font-size:1.2rem;font-weight:700;background:linear-gradient(90deg,#58a6ff,#79c0ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sub{font-size:.74rem;color:#8b949e;margin-top:2px}
+
+/* VIEW TABS */
+.vtabs{display:flex;background:#161b22;border-bottom:1px solid #30363d;padding:0 24px}
+.vtab{padding:10px 20px;font-size:.82rem;color:#8b949e;cursor:pointer;border:none;border-bottom:2px solid transparent;background:none;transition:.15s}
+.vtab.active{color:#58a6ff;border-bottom-color:#58a6ff;font-weight:600}
+
+/* TRUCK SELECTOR STRIPS */
+.selectors{display:flex;gap:12px;padding:16px 28px}
+.sel-panel{flex:1;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px 14px}
+.sel-label{font-size:.68rem;color:#8b949e;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;font-weight:600}
+.sel-truck{display:flex;align-items:center;gap:10px}
+.sel-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.sel-name{font-weight:700;font-size:.88rem}
+.sel-typ{font-size:.71rem;color:#8b949e;margin-top:1px}
+.sel-badge{margin-left:auto;font-size:.67rem;padding:2px 9px;border-radius:20px;background:#21262d;color:#8b949e;white-space:nowrap}
+
+/* Variant pills (KL 282/350) */
+.variant-pills{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.vpill{padding:3px 10px;border-radius:20px;border:1px solid #30363d;font-size:.7rem;cursor:pointer;color:#8b949e;background:transparent;transition:.15s}
+.vpill.active{background:#21262d;color:#58a6ff;border-color:#58a6ff}
+
+/* Right-side toggle buttons */
+.rtoggle{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.rtbtn{
+  padding:5px 12px;border-radius:8px;border:1px solid #30363d;
+  font-size:.75rem;cursor:pointer;color:#8b949e;background:transparent;transition:.15s;
+  display:flex;align-items:center;gap:6px;
+}
+.rtbtn.active{background:#21262d;border-color:var(--c);color:var(--c);font-weight:600}
+.rtdot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+
+/* STAGE */
+.stage-wrap{padding:12px 28px 20px;overflow-x:auto}
+.stage{background:#080c11;border:1px solid #21262d;border-radius:10px;position:relative;overflow:hidden;min-height:380px}
+.stage::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(48,54,61,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(48,54,61,.16) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.ground{position:absolute;bottom:82px;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#30363d 6%,#30363d 94%,transparent);z-index:1}
+.ground-lbl{position:absolute;bottom:60px;right:14px;font-size:.6rem;color:#484f58;letter-spacing:.05em;text-transform:uppercase;z-index:1}
+.scale-chip{position:absolute;top:10px;left:10px;font-size:.6rem;color:#484f58;background:rgba(8,12,17,.8);padding:3px 10px;border-radius:20px;border:1px solid #21262d;z-index:2}
+
+/* TRUCKS ROW */
+.trucks{display:flex;align-items:flex-end;gap:50px;padding:44px 70px 86px;position:relative;z-index:1}
+
+/* Height ruler (left) */
+#hRuler{display:flex;flex-direction:column;justify-content:flex-end;position:relative;margin-right:4px;width:52px;flex-shrink:0}
+.hmark{position:absolute;right:0;display:flex;align-items:center;gap:5px;font-size:.64rem;font-weight:600;white-space:nowrap}
+.hdash{position:absolute;right:0;left:-6px;border-top:1px dashed;opacity:.5}
+
+/* Truck column */
+.tcol{position:relative;flex-shrink:0;display:flex;flex-direction:column;align-items:center}
+.tsvg{overflow:visible;flex-shrink:0;display:block}
+
+/* Width dim bar */
+.wdim-bar{margin-top:9px;display:flex;align-items:center;gap:5px;font-size:.68rem;font-weight:600}
+.wdl{flex:1;height:1px;background:currentColor;opacity:.55;position:relative}
+.wdl:first-child::before,.wdl:last-child::after{content:'';position:absolute;top:-3px;width:0;height:0;border-top:3px solid transparent;border-bottom:3px solid transparent}
+.wdl:first-child::before{left:0;border-right:5px solid currentColor}
+.wdl:last-child::after{right:0;border-left:5px solid currentColor}
+
+/* Truck info card */
+.tinfo{margin-top:18px;text-align:center;max-width:240px}
+.tname{font-weight:700;font-size:.9rem}
+.ttyp{font-size:.71rem;color:#8b949e;margin-top:2px}
+.tstats{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:5px;font-size:.7rem}
+.tgvw{display:inline-block;margin-top:5px;font-size:.67rem;padding:2px 10px;border-radius:20px;font-weight:600}
+
+/* Height diff badge */
+.hdiff{
+  position:absolute;top:50%;transform:translateY(-50%);
+  background:#161b22;border:1px solid #30363d;border-radius:8px;
+  padding:6px 10px;font-size:.7rem;text-align:center;
+  pointer-events:none;width:58px;left:calc(100% + 8px);
+}
+
+/* SPEC TABLE */
+.spec-wrap{padding:0 28px 40px}
+.spec-h{font-size:.73rem;font-weight:700;color:#8b949e;text-transform:uppercase;letter-spacing:.08em;padding:22px 0 11px;border-top:1px solid #21262d}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th{background:#161b22;padding:10px 14px;text-align:left;font-weight:600;font-size:.73rem;color:#8b949e;text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid #30363d}
+th:not(:first-child){text-align:center}
+tr{border-bottom:1px solid #21262d;transition:background .1s}
+tr:hover{background:#0f1318}
+td{padding:9px 14px;color:#c9d1d9}
+td:first-child{color:#8b949e;font-size:.8rem;width:175px}
+td:not(:first-child){text-align:center;font-weight:600}
+.sh td{background:#0a0e14!important;color:#58a6ff!important;font-size:.7rem!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.06em;padding:7px 14px!important;text-align:left!important}
+
+footer{text-align:center;padding:18px;font-size:.69rem;color:#484f58;border-top:1px solid #21262d;margin-top:4px}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🚛 EV Truck Dimension Comparison</h1>
+    <div class="sub">เปรียบเทียบขนาดรถบรรทุกไฟฟ้า — Same scale · Front / Side / Rear</div>
+  </div>
+</header>
+
+<!-- VIEW TABS -->
+<div class="vtabs">
+  <button class="vtab" onclick="setView('front')">◀ Front</button>
+  <button class="vtab active" onclick="setView('side')">◼ Side</button>
+  <button class="vtab" onclick="setView('rear')">Rear ▶</button>
+</div>
+
+<!-- SELECTORS -->
+<div class="selectors">
+
+  <!-- LEFT: Dongfeng KL (fixed) -->
+  <div class="sel-panel" id="leftPanel">
+    <div class="sel-label">🔵 ซ้าย (Fixed)</div>
+    <div class="sel-truck">
+      <div class="sel-dot" style="background:#3b82f6"></div>
+      <div>
+        <div class="sel-name">Dongfeng KL 6×4</div>
+        <div class="sel-typ">Tractor Head EV</div>
+      </div>
+      <div class="sel-badge" id="leftGVW">GVW 50,500 kg</div>
+    </div>
+    <div class="variant-pills">
+      <button class="vpill active" onclick="setVariant('kl282')">282 kWh · 200km</button>
+      <button class="vpill" onclick="setVariant('kl350')">350 kWh · 250km</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: Toggle -->
+  <div class="sel-panel">
+    <div class="sel-label">⚖️ ขวา (เปลี่ยนรุ่นได้)</div>
+    <div class="sel-truck" id="rightTruckInfo">
+      <div class="sel-dot" id="rightDot" style="background:#10b981"></div>
+      <div>
+        <div class="sel-name" id="rightName">SANY FR601-65</div>
+        <div class="sel-typ" id="rightTyp">6-Wheel EV Truck</div>
+      </div>
+      <div class="sel-badge" id="rightGVW">GVW 6,500 kg</div>
+    </div>
+    <div class="rtoggle">
+      <button class="rtbtn active" style="--c:#10b981" onclick="setRight('sany')">
+        <span class="rtdot" style="--c:#10b981"></span>SANY FR601-65
+      </button>
+      <button class="rtbtn" style="--c:#f59e0b" onclick="setRight('foton')">
+        <span class="rtdot" style="--c:#f59e0b"></span>Foton eAUMARK 165
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- STAGE -->
+<div class="stage-wrap">
+<div class="stage" id="stage">
+  <div class="scale-chip" id="scaleChip">Side · 1px = 11mm</div>
+  <div class="ground"></div>
+  <div class="ground-lbl">GROUND LEVEL</div>
+
+  <div class="trucks" id="truckRow">
+    <!-- Height ruler -->
+    <div id="hRuler"></div>
+
+    <!-- LEFT: KL (fixed) -->
+    <div class="tcol" id="leftCol">
+      <div id="leftSvgBox"></div>
+      <div class="wdim-bar" id="leftDimBar" style="color:#3b82f6">
+        <div class="wdl"></div><span id="leftDimVal">7,440 mm</span><div class="wdl"></div>
+      </div>
+      <div class="tinfo">
+        <div class="tname">Dongfeng KL 6×4</div>
+        <div class="ttyp">Tractor Head EV</div>
+        <div class="tstats">
+          <span style="color:#3fb950">450 kW</span>·
+          <span style="color:#58a6ff" id="leftBatt">282 kWh</span>·
+          <span id="leftRange">200 km</span>
+        </div>
+        <div class="tgvw" style="background:#1a2030;color:#3b82f6">GVW 50,500 kg</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: toggleable -->
+    <div class="tcol" id="rightCol">
+      <div id="rightSvgBox"></div>
+      <div class="wdim-bar" id="rightDimBar">
+        <div class="wdl"></div><span id="rightDimVal">5,995 mm</span><div class="wdl"></div>
+      </div>
+      <div class="tinfo">
+        <div class="tname" id="rName">SANY FR601-65</div>
+        <div class="ttyp" id="rTyp">6-Wheel EV Truck</div>
+        <div class="tstats">
+          <span style="color:#3fb950" id="rKw">115 kW</span>·
+          <span style="color:#58a6ff" id="rBatt">84.48 kWh</span>·
+          <span id="rRange">225 km</span>
+        </div>
+        <div class="tgvw" id="rGvwPill" style="background:#1a2e21;color:#10b981">GVW 6,500 kg</div>
+      </div>
+    </div>
+
+  </div><!-- /trucks -->
+</div><!-- /stage -->
+<p style="font-size:.63rem;color:#484f58;margin-top:6px">⚠️ SVG silhouette แสดงสเกลจริงจาก Spec Sheet — กรอบ = L×H (Side) หรือ W×H (Front/Rear) ในสเกลเดียวกัน</p>
+</div>
+
+<!-- SPEC TABLE -->
+<div class="spec-wrap">
+  <div class="spec-h">📊 Specifications Comparison</div>
+  <table id="specTable">
+    <thead>
+      <tr>
+        <th>รายการ</th>
+        <th style="color:#3b82f6">Dongfeng KL 6×4</th>
+        <th id="th2" style="color:#10b981">SANY FR601-65</th>
+        <th>ผลต่าง</th>
+      </tr>
+    </thead>
+    <tbody id="specBody"></tbody>
+  </table>
+</div>
+
+<footer>ข้อมูลจาก Official Spec Sheet · Dongfeng KL 6×4 · SANY FR601-65 · CP Foton e AUMARK 165</footer>
+
+<script>
+const SCALE = 0.09;
+function px(mm){ return Math.round(mm*SCALE); }
+
+// ── TRUCK DATA ──
+const KL    = {
+  id:"kl", name:"Dongfeng KL 6\u00d74", typ:"Tractor Head EV",
+  L:7440, W:2550, H:3315, color:"#3b82f6",
+  gvw:50500, kw:450, battery:"282/350 kWh",
+  range_:"200/250 km", speed:89,
+  torque:"3,100 N\u00b7m", tyre:"12R22.5",
+  wb:"3,800+1,350 mm", axles:3,
+  battery_brand:"CATL LFP",
+  warranty:"\u0e21\u0e2d\u0e40\u0e15\u0e2d\u0e23\u0e4c 5\u0e1b\u0e35 / \u0e41\u0e1a\u0e15 8\u0e1b\u0e35",
+  variants:[{"vid": "kl282", "label": "282 kWh", "battery": "282 kWh", "range_": "200 km", "gvw": 50500, "kerb": 9800}, {"vid": "kl350", "label": "350 kWh", "battery": "350 kWh", "range_": "250 km", "gvw": 40500, "kerb": 10000}],
+  svgs:{
+    side:`<svg viewBox="0 0 7440 3315" xmlns="http://www.w3.org/2000/svg"
+     preserveAspectRatio="xMidYMax meet" style="width:100%;height:100%">
+  <ellipse cx="3720" cy="3315" rx="3496" ry="85" fill="rgba(59,130,246,.1)"/>
+  <rect x="0" y="2415" width="7440" height="120" fill="#3b82f6" opacity=".5"/>
+  
+        <rect x="2650" y="2415" width="4790" height="140" fill="#3b82f6" opacity=".7"/>
+        <rect x="2800" y="2555" width="860" height="729" rx="85" fill="#1d4ed8" opacity=".88"/>
+        <ellipse cx="4350" cy="2373" rx="480" ry="65" fill="#1d4ed8" opacity=".92"/>
+        <rect x="2410" y="-729" width="85" height="861" rx="42" fill="#1d4ed8"/>
+        <rect x="7355" y="2415" width="85" height="810" rx="12" fill="#1d4ed8" opacity=".8"/>
+  <path d="M0,2415 L0,331 Q0,0 300,0 L2490,0 Q2650,0 2650,331 L2650,2415 Z" fill="#3b82f6" opacity=".97"/>
+  <path d="M480,2350 L320,258 L840,258 L2270,2350 Z" fill="rgba(147,210,255,.28)" stroke="rgba(200,235,255,.55)" stroke-width="20"/>
+  <rect x="880" y="298" width="1420" height="895" rx="50" fill="rgba(147,210,255,.2)" stroke="rgba(200,235,255,.38)" stroke-width="18"/>
+  <rect x="0" y="1259" width="65" height="895" rx="15" fill="#1d4ed8" opacity=".75"/>
+  <circle cx="1300" cy="2775" r="540" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="1300" cy="2775" r="313" fill="#1e1e2a"/><circle cx="1300" cy="2775" r="145" fill="#1d4ed8"/>
+  <circle cx="5100" cy="2775" r="637" fill="#0e0e16" stroke="#1e1e28" stroke-width="22"/><circle cx="5100" cy="2775" r="540" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="5100" cy="2775" r="313" fill="#1e1e2a"/><circle cx="5100" cy="2775" r="145" fill="#1d4ed8"/>
+  <circle cx="6450" cy="2775" r="637" fill="#0e0e16" stroke="#1e1e28" stroke-width="22"/><circle cx="6450" cy="2775" r="540" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="6450" cy="2775" r="313" fill="#1e1e2a"/><circle cx="6450" cy="2775" r="145" fill="#1d4ed8"/>
+</svg>`,
+    front:`<svg viewBox="0 0 2550 3315" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+  <ellipse cx="1275" cy="3315" rx="1122" ry="99" fill="rgba(0,0,0,.25)"/>
+  <rect x="0" y="165" width="2550" height="2751" rx="102" fill="#3b82f6" opacity=".93"/>
+  <ellipse cx="1275" cy="165" rx="1275" ry="182" fill="#3b82f6"/>
+  <rect x="204" y="132" width="2142" height="895" rx="76" fill="rgba(147,210,255,.25)" stroke="rgba(200,235,255,.5)" stroke-width="30"/>
+  <rect x="0" y="1127" width="2550" height="92" fill="#1d4ed8" opacity=".7"/>
+  <rect x="102" y="1259" width="561" height="430" rx="51" fill="rgba(255,242,150,.62)" stroke="rgba(255,255,200,.4)" stroke-width="25"/>
+  <rect x="1887" y="1259" width="561" height="430" rx="51" fill="rgba(255,242,150,.62)" stroke="rgba(255,255,200,.4)" stroke-width="25"/>
+  <rect x="714" y="1259" width="1122" height="762" rx="51" fill="rgba(0,0,0,.5)" stroke="#1d4ed8" stroke-width="25"/>
+  <rect x="765" y="1442" width="1020" height="89" rx="12" fill="rgba(255,255,255,.11)"/><rect x="765" y="1627" width="1020" height="89" rx="12" fill="rgba(255,255,255,.11)"/><rect x="765" y="1813" width="1020" height="89" rx="12" fill="rgba(255,255,255,.11)"/><rect x="765" y="1998" width="1020" height="89" rx="12" fill="rgba(255,255,255,.11)"/>
+  <circle cx="1275" cy="1640" r="165" fill="#1d4ed8" opacity=".8" stroke="rgba(255,255,255,.2)" stroke-width="30"/>
+  <rect x="76" y="2121" width="2397" height="298" rx="51" fill="#1d4ed8" opacity=".8"/>
+  <rect x="76" y="2453" width="1071" height="165" rx="25" fill="#3b82f6" opacity=".5"/>
+  <rect x="1402" y="2453" width="1071" height="165" rx="25" fill="#3b82f6" opacity=".5"/>
+  <rect x="2218" y="-663" width="102" height="795" rx="51" fill="#1d4ed8" opacity=".8"/>
+  <circle cx="306" cy="2984" r="331" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="306" cy="2984" r="191" fill="#1e1e2a"/><circle cx="306" cy="2984" r="89" fill="#1d4ed8"/>
+  <circle cx="2244" cy="2984" r="331" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="2244" cy="2984" r="191" fill="#1e1e2a"/><circle cx="2244" cy="2984" r="89" fill="#1d4ed8"/>
+</svg>`,
+    rear:`<svg viewBox="0 0 2550 3315" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+  <ellipse cx="1275" cy="3315" rx="1122" ry="99" fill="rgba(0,0,0,.25)"/>
+  <rect x="0" y="165" width="2550" height="2751" rx="102" fill="#3b82f6" opacity=".88"/>
+  <ellipse cx="1275" cy="165" rx="1275" ry="182" fill="#3b82f6"/>
+  <rect x="510" y="132" width="1530" height="663" rx="63" fill="rgba(147,210,255,.2)" stroke="rgba(200,235,255,.4)" stroke-width="30"/>
+  <rect x="76" y="1160" width="433" height="928" rx="51" fill="rgba(255,70,70,.72)" stroke="rgba(255,120,120,.5)" stroke-width="25"/>
+  <rect x="2040" y="1160" width="433" height="928" rx="51" fill="rgba(255,70,70,.72)" stroke="rgba(255,120,120,.5)" stroke-width="25"/>
+  <rect x="561" y="1160" width="1428" height="1193" rx="38" fill="rgba(0,0,0,.28)"/>
+  <rect x="892" y="1823" width="765" height="331" rx="25" fill="rgba(255,255,220,.8)"/>
+  <rect x="51" y="2419" width="2448" height="265" rx="51" fill="#1d4ed8" opacity=".75"/>
+  <circle cx="306" cy="2984" r="390" fill="#0e0e16" stroke="#1e1e28" stroke-width="22"/><circle cx="306" cy="2984" r="331" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="306" cy="2984" r="191" fill="#1e1e2a"/><circle cx="306" cy="2984" r="89" fill="#1d4ed8"/>
+  <circle cx="2244" cy="2984" r="390" fill="#0e0e16" stroke="#1e1e28" stroke-width="22"/><circle cx="2244" cy="2984" r="331" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="2244" cy="2984" r="191" fill="#1e1e2a"/><circle cx="2244" cy="2984" r="89" fill="#1d4ed8"/>
+</svg>`
+  }
+};
+const SANY  = {
+  id:"sany", name:"SANY FR601-65", typ:"6-Wheel EV Truck",
+  L:5995, W:2185, H:2300, color:"#10b981",
+  gvw:6500, kw:115, battery:"84.48 kWh",
+  range_:"225 km", speed:90,
+  torque:"350 N\u00b7m", tyre:"7.00R16LT",
+  wb:"3,360 mm", axles:2,
+  battery_brand:"Gotion High Tech",
+  warranty:"\u2014",
+  variants:[],
+  svgs:{
+    side:`<svg viewBox="0 0 5995 2300" xmlns="http://www.w3.org/2000/svg"
+     preserveAspectRatio="xMidYMax meet" style="width:100%;height:100%">
+  <ellipse cx="2997" cy="2300" rx="2817" ry="85" fill="rgba(16,185,129,.1)"/>
+  <rect x="0" y="1620" width="5995" height="120" fill="#10b981" opacity=".5"/>
+  <rect x="1820" y="0" width="4075" height="1620" rx="22" fill="#10b981" opacity=".76"/><line x1="2220" y1="0" x2="2220" y2="1620" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="2620" y1="0" x2="2620" y2="1620" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="3020" y1="0" x2="3020" y2="1620" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="3420" y1="0" x2="3420" y2="1620" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="3820" y1="0" x2="3820" y2="1620" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="4220" y1="0" x2="4220" y2="1620" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="4620" y1="0" x2="4620" y2="1620" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="5020" y1="0" x2="5020" y2="1620" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="5420" y1="0" x2="5420" y2="1620" stroke="rgba(0,0,0,.15)" stroke-width="10"/><rect x="5895" y="0" width="100" height="1620" rx="12" fill="#047857" opacity=".7"/>
+  <path d="M0,1620 L0,230 Q0,0 300,0 L1660,0 Q1820,0 1820,230 L1820,1620 Z" fill="#10b981" opacity=".97"/>
+  <path d="M480,1555 L320,179 L840,179 L1440,1555 Z" fill="rgba(147,210,255,.28)" stroke="rgba(200,235,255,.55)" stroke-width="20"/>
+  <rect x="880" y="207" width="590" height="621" rx="50" fill="rgba(147,210,255,.2)" stroke="rgba(200,235,255,.38)" stroke-width="18"/>
+  <rect x="0" y="874" width="65" height="621" rx="15" fill="#047857" opacity=".75"/>
+  <circle cx="1150" cy="1882" r="418" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="1150" cy="1882" r="242" fill="#1e1e2a"/><circle cx="1150" cy="1882" r="112" fill="#047857"/>
+  <circle cx="4510" cy="1882" r="493" fill="#0e0e16" stroke="#1e1e28" stroke-width="22"/><circle cx="4510" cy="1882" r="418" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="4510" cy="1882" r="242" fill="#1e1e2a"/><circle cx="4510" cy="1882" r="112" fill="#047857"/>
+  
+</svg>`,
+    front:`<svg viewBox="0 0 2185 2300" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+  <ellipse cx="1092" cy="2300" rx="961" ry="69" fill="rgba(0,0,0,.25)"/>
+  <rect x="0" y="115" width="2185" height="1909" rx="87" fill="#10b981" opacity=".93"/>
+  <ellipse cx="1092" cy="115" rx="1092" ry="126" fill="#10b981"/>
+  <rect x="174" y="92" width="1835" height="621" rx="65" fill="rgba(147,210,255,.25)" stroke="rgba(200,235,255,.5)" stroke-width="26"/>
+  <rect x="0" y="782" width="2185" height="64" fill="#047857" opacity=".7"/>
+  <rect x="87" y="874" width="480" height="299" rx="43" fill="rgba(255,242,150,.62)" stroke="rgba(255,255,200,.4)" stroke-width="21"/>
+  <rect x="1616" y="874" width="480" height="299" rx="43" fill="rgba(255,242,150,.62)" stroke="rgba(255,255,200,.4)" stroke-width="21"/>
+  <rect x="611" y="874" width="961" height="529" rx="43" fill="rgba(0,0,0,.5)" stroke="#047857" stroke-width="21"/>
+  <rect x="655" y="1000" width="874" height="62" rx="10" fill="rgba(255,255,255,.11)"/><rect x="655" y="1129" width="874" height="62" rx="10" fill="rgba(255,255,255,.11)"/><rect x="655" y="1258" width="874" height="62" rx="10" fill="rgba(255,255,255,.11)"/><rect x="655" y="1386" width="874" height="62" rx="10" fill="rgba(255,255,255,.11)"/>
+  <circle cx="1092" cy="1138" r="142" fill="#047857" opacity=".8" stroke="rgba(255,255,255,.2)" stroke-width="26"/>
+  <rect x="65" y="1472" width="2053" height="207" rx="43" fill="#047857" opacity=".8"/>
+  <rect x="65" y="1702" width="917" height="115" rx="21" fill="#10b981" opacity=".5"/>
+  <rect x="1201" y="1702" width="917" height="115" rx="21" fill="#10b981" opacity=".5"/>
+  
+  <circle cx="262" cy="2016" r="284" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="262" cy="2016" r="164" fill="#1e1e2a"/><circle cx="262" cy="2016" r="76" fill="#047857"/>
+  <circle cx="1922" cy="2016" r="284" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="1922" cy="2016" r="164" fill="#1e1e2a"/><circle cx="1922" cy="2016" r="76" fill="#047857"/>
+</svg>`,
+    rear:`<svg viewBox="0 0 2185 2300" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+  <ellipse cx="1092" cy="2300" rx="961" ry="69" fill="rgba(0,0,0,.25)"/>
+  <rect x="0" y="115" width="2185" height="1909" rx="87" fill="#10b981" opacity=".88"/>
+  <ellipse cx="1092" cy="115" rx="1092" ry="126" fill="#10b981"/>
+  <rect x="437" y="92" width="1311" height="460" rx="54" fill="rgba(147,210,255,.2)" stroke="rgba(200,235,255,.4)" stroke-width="26"/>
+  <rect x="65" y="805" width="371" height="644" rx="43" fill="rgba(255,70,70,.72)" stroke="rgba(255,120,120,.5)" stroke-width="21"/>
+  <rect x="1748" y="805" width="371" height="644" rx="43" fill="rgba(255,70,70,.72)" stroke="rgba(255,120,120,.5)" stroke-width="21"/>
+  <rect x="480" y="805" width="1223" height="828" rx="32" fill="rgba(0,0,0,.28)"/>
+  <rect x="764" y="1265" width="655" height="230" rx="21" fill="rgba(255,255,220,.8)"/>
+  <rect x="43" y="1679" width="2097" height="184" rx="43" fill="#047857" opacity=".75"/>
+  <circle cx="262" cy="2016" r="335" fill="#0e0e16" stroke="#1e1e28" stroke-width="22"/><circle cx="262" cy="2016" r="284" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="262" cy="2016" r="164" fill="#1e1e2a"/><circle cx="262" cy="2016" r="76" fill="#047857"/>
+  <circle cx="1922" cy="2016" r="335" fill="#0e0e16" stroke="#1e1e28" stroke-width="22"/><circle cx="1922" cy="2016" r="284" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="1922" cy="2016" r="164" fill="#1e1e2a"/><circle cx="1922" cy="2016" r="76" fill="#047857"/>
+</svg>`
+  }
+};
+const FOTON = {
+  id:"foton", name:"CP Foton e AUMARK 165", typ:"6-Wheel EV Truck",
+  L:6845, W:2410, H:3200, color:"#f59e0b",
+  gvw:13500, kw:260, battery:"162.28 kWh",
+  range_:"208 km", speed:90,
+  torque:"2,800 N\u00b7m", tyre:"255/70 R22.5",
+  wb:"4,200 mm", axles:2,
+  battery_brand:"CATL LFP",
+  warranty:"8 \u0e1b\u0e35 / 400,000 km",
+  variants:[],
+  svgs:{
+    side:`<svg viewBox="0 0 6845 3200" xmlns="http://www.w3.org/2000/svg"
+     preserveAspectRatio="xMidYMax meet" style="width:100%;height:100%">
+  <ellipse cx="3422" cy="3200" rx="3217" ry="85" fill="rgba(245,158,11,.1)"/>
+  <rect x="0" y="2400" width="6845" height="120" fill="#f59e0b" opacity=".5"/>
+  <rect x="1945" y="0" width="4800" height="2400" rx="22" fill="#f59e0b" opacity=".76"/><line x1="2345" y1="0" x2="2345" y2="2400" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="2745" y1="0" x2="2745" y2="2400" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="3145" y1="0" x2="3145" y2="2400" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="3545" y1="0" x2="3545" y2="2400" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="3945" y1="0" x2="3945" y2="2400" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="4345" y1="0" x2="4345" y2="2400" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="4745" y1="0" x2="4745" y2="2400" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="5145" y1="0" x2="5145" y2="2400" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="5545" y1="0" x2="5545" y2="2400" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="5945" y1="0" x2="5945" y2="2400" stroke="rgba(0,0,0,.15)" stroke-width="10"/><line x1="6345" y1="0" x2="6345" y2="2400" stroke="rgba(0,0,0,.15)" stroke-width="10"/><rect x="6745" y="0" width="100" height="2400" rx="12" fill="#b45309" opacity=".7"/>
+  <path d="M0,2400 L0,320 Q0,0 300,0 L1785,0 Q1945,0 1945,320 L1945,2400 Z" fill="#f59e0b" opacity=".97"/>
+  <path d="M480,2335 L320,249 L840,249 L1565,2335 Z" fill="rgba(147,210,255,.28)" stroke="rgba(200,235,255,.55)" stroke-width="20"/>
+  <rect x="880" y="288" width="715" height="864" rx="50" fill="rgba(147,210,255,.2)" stroke="rgba(200,235,255,.38)" stroke-width="18"/>
+  <rect x="0" y="1216" width="65" height="864" rx="15" fill="#b45309" opacity=".75"/>
+  <circle cx="1200" cy="2736" r="464" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="1200" cy="2736" r="269" fill="#1e1e2a"/><circle cx="1200" cy="2736" r="125" fill="#b45309"/>
+  <circle cx="5400" cy="2736" r="547" fill="#0e0e16" stroke="#1e1e28" stroke-width="22"/><circle cx="5400" cy="2736" r="464" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="5400" cy="2736" r="269" fill="#1e1e2a"/><circle cx="5400" cy="2736" r="125" fill="#b45309"/>
+  
+</svg>`,
+    front:`<svg viewBox="0 0 2410 3200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+  <ellipse cx="1205" cy="3200" rx="1060" ry="96" fill="rgba(0,0,0,.25)"/>
+  <rect x="0" y="160" width="2410" height="2656" rx="96" fill="#f59e0b" opacity=".93"/>
+  <ellipse cx="1205" cy="160" rx="1205" ry="176" fill="#f59e0b"/>
+  <rect x="192" y="128" width="2024" height="864" rx="72" fill="rgba(147,210,255,.25)" stroke="rgba(200,235,255,.5)" stroke-width="28"/>
+  <rect x="0" y="1088" width="2410" height="89" fill="#b45309" opacity=".7"/>
+  <rect x="96" y="1216" width="530" height="416" rx="48" fill="rgba(255,242,150,.62)" stroke="rgba(255,255,200,.4)" stroke-width="24"/>
+  <rect x="1783" y="1216" width="530" height="416" rx="48" fill="rgba(255,242,150,.62)" stroke="rgba(255,255,200,.4)" stroke-width="24"/>
+  <rect x="674" y="1216" width="1060" height="736" rx="48" fill="rgba(0,0,0,.5)" stroke="#b45309" stroke-width="24"/>
+  <rect x="723" y="1392" width="964" height="86" rx="12" fill="rgba(255,255,255,.11)"/><rect x="723" y="1571" width="964" height="86" rx="12" fill="rgba(255,255,255,.11)"/><rect x="723" y="1750" width="964" height="86" rx="12" fill="rgba(255,255,255,.11)"/><rect x="723" y="1929" width="964" height="86" rx="12" fill="rgba(255,255,255,.11)"/>
+  <circle cx="1205" cy="1584" r="156" fill="#b45309" opacity=".8" stroke="rgba(255,255,255,.2)" stroke-width="28"/>
+  <rect x="72" y="2048" width="2265" height="288" rx="48" fill="#b45309" opacity=".8"/>
+  <rect x="72" y="2368" width="1012" height="160" rx="24" fill="#f59e0b" opacity=".5"/>
+  <rect x="1325" y="2368" width="1012" height="160" rx="24" fill="#f59e0b" opacity=".5"/>
+  
+  <circle cx="289" cy="2887" r="313" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="289" cy="2887" r="181" fill="#1e1e2a"/><circle cx="289" cy="2887" r="84" fill="#b45309"/>
+  <circle cx="2120" cy="2887" r="313" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="2120" cy="2887" r="181" fill="#1e1e2a"/><circle cx="2120" cy="2887" r="84" fill="#b45309"/>
+</svg>`,
+    rear:`<svg viewBox="0 0 2410 3200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+  <ellipse cx="1205" cy="3200" rx="1060" ry="96" fill="rgba(0,0,0,.25)"/>
+  <rect x="0" y="160" width="2410" height="2656" rx="96" fill="#f59e0b" opacity=".88"/>
+  <ellipse cx="1205" cy="160" rx="1205" ry="176" fill="#f59e0b"/>
+  <rect x="482" y="128" width="1446" height="640" rx="60" fill="rgba(147,210,255,.2)" stroke="rgba(200,235,255,.4)" stroke-width="28"/>
+  <rect x="72" y="1120" width="409" height="896" rx="48" fill="rgba(255,70,70,.72)" stroke="rgba(255,120,120,.5)" stroke-width="24"/>
+  <rect x="1928" y="1120" width="409" height="896" rx="48" fill="rgba(255,70,70,.72)" stroke="rgba(255,120,120,.5)" stroke-width="24"/>
+  <rect x="530" y="1120" width="1349" height="1152" rx="36" fill="rgba(0,0,0,.28)"/>
+  <rect x="843" y="1760" width="723" height="320" rx="24" fill="rgba(255,255,220,.8)"/>
+  <rect x="48" y="2336" width="2313" height="256" rx="48" fill="#b45309" opacity=".75"/>
+  <circle cx="289" cy="2887" r="369" fill="#0e0e16" stroke="#1e1e28" stroke-width="22"/><circle cx="289" cy="2887" r="313" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="289" cy="2887" r="181" fill="#1e1e2a"/><circle cx="289" cy="2887" r="84" fill="#b45309"/>
+  <circle cx="2120" cy="2887" r="369" fill="#0e0e16" stroke="#1e1e28" stroke-width="22"/><circle cx="2120" cy="2887" r="313" fill="#111118" stroke="#222229" stroke-width="28"/><circle cx="2120" cy="2887" r="181" fill="#1e1e2a"/><circle cx="2120" cy="2887" r="84" fill="#b45309"/>
+</svg>`
+  }
+};
+
+let currentView    = 'side';
+let currentRight   = SANY;
+let currentVariant = KL.variants[0]; // 282kWh
+
+// ── SET VIEW ──
+function setView(v){
+  currentView = v;
+  document.querySelectorAll('.vtab').forEach((t,i)=>{
+    t.classList.toggle('active',['front','side','rear'][i]===v);
+  });
+  const lbl = v==='side'?'Side (L×H)':(v==='front'?'Front (W×H)':'Rear (W×H)');
+  document.getElementById('scaleChip').textContent = lbl+' · 1px = '+Math.round(1/SCALE)+'mm';
+  render();
+}
+
+// ── SET RIGHT TRUCK ──
+function setRight(id){
+  currentRight = id==='sany'?SANY:FOTON;
+  document.querySelectorAll('.rtbtn').forEach(b=>b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  // update right panel info
+  document.getElementById('rightDot').style.background   = currentRight.color;
+  document.getElementById('rightName').textContent        = currentRight.name;
+  document.getElementById('rightTyp').textContent         = currentRight.typ;
+  document.getElementById('rightGVW').textContent         = 'GVW '+currentRight.gvw.toLocaleString()+' kg';
+  render();
+}
+
+// ── SET KL VARIANT ──
+function setVariant(vid){
+  currentVariant = KL.variants.find(v=>v.vid===vid) || KL.variants[0];
+  document.querySelectorAll('.vpill').forEach((p,i)=>p.classList.toggle('active',KL.variants[i].vid===vid));
+  document.getElementById('leftBatt').textContent  = currentVariant.battery;
+  document.getElementById('leftRange').textContent = currentVariant.range_;
+  buildSpecTable();
+}
+
+// ── RENDER ──
+function render(){
+  const v = currentView;
+  const L = KL, R = currentRight;
+
+  // Dimensions for this view
+  const lw = v==='side'?px(L.L):px(L.W);
+  const lh = px(L.H);
+  const rw = v==='side'?px(R.L):px(R.W);
+  const rh = px(R.H);
+  const maxH = Math.max(lh,rh);
+
+  // Stage min-height
+  document.getElementById('stage').style.minHeight = (maxH+160)+'px';
+
+  // SVGs
+  document.getElementById('leftSvgBox').innerHTML  = '<div style="width:'+lw+'px;height:'+lh+'px">'+L.svgs[v]+'</div>';
+  document.getElementById('rightSvgBox').innerHTML = '<div style="width:'+rw+'px;height:'+rh+'px">'+R.svgs[v]+'</div>';
+
+  // Dim bars
+  const lDimVal = v==='side'? L.L.toLocaleString()+' mm' : L.W.toLocaleString()+' mm';
+  const rDimVal = v==='side'? R.L.toLocaleString()+' mm' : R.W.toLocaleString()+' mm';
+  document.getElementById('leftDimBar').style.width = lw+'px';
+  document.getElementById('leftDimVal').textContent  = lDimVal;
+  document.getElementById('rightDimBar').style.width = rw+'px';
+  document.getElementById('rightDimBar').style.color = R.color;
+  document.getElementById('rightDimVal').textContent  = rDimVal;
+
+  // Right info
+  document.getElementById('rName').textContent  = R.name;
+  document.getElementById('rTyp').textContent   = R.typ;
+  document.getElementById('rKw').textContent    = R.kw+' kW';
+  document.getElementById('rBatt').textContent  = R.battery;
+  document.getElementById('rRange').textContent = R.range_;
+  const rp = document.getElementById('rGvwPill');
+  rp.textContent = 'GVW '+R.gvw.toLocaleString()+' kg';
+  rp.style.color = R.color;
+  rp.style.background = R.color+'22';
+
+  // Height ruler
+  buildRuler(maxH, lh, rh);
+  buildSpecTable();
+}
+
+function buildRuler(maxH, lh, rh){
+  const ruler = document.getElementById('hRuler');
+  ruler.style.height = maxH+'px';
+  ruler.innerHTML='';
+
+  const marks = [
+    {mm:KL.H, label:(KL.H/1000).toFixed(3)+' m', color:KL.color},
+    {mm:currentRight.H, label:(currentRight.H/1000).toFixed(2)+' m', color:currentRight.color},
+  ].filter((m,i,a)=>a.findIndex(x=>x.mm===m.mm)===i);
+
+  marks.forEach(m=>{
+    const fromBot = px(m.mm);
+    const line = document.createElement('div');
+    line.className='hdash';
+    line.style.cssText=`bottom:${fromBot}px;border-color:${m.color}`;
+    ruler.appendChild(line);
+    const el=document.createElement('div');
+    el.className='hmark';
+    el.style.cssText=`bottom:${fromBot}px;color:${m.color}`;
+    el.textContent=m.label;
+    ruler.appendChild(el);
+  });
+}
+
+function buildSpecTable(){
+  const R = currentRight;
+  const V = currentVariant;
+  // update header
+  document.getElementById('th2').textContent = R.name;
+  document.getElementById('th2').style.color = R.color;
+
+  function diff(a,b,unit,biggerIsMore=true){
+    const d = a-b;
+    if(Math.abs(d)<1) return '<span style="color:#e3b341;font-size:.68rem">เท่ากัน</span>';
+    const bigger = biggerIsMore ? (d>0?'KL มากกว่า':'KL น้อยกว่า') : (d<0?'KL น้อยกว่า':'KL มากกว่า');
+    const c = d>0?'#3b82f6':'#10b981';
+    return `<span style="color:${c};font-size:.72rem;font-weight:700">KL ${d>0?'+':''}${Math.round(d).toLocaleString()}${unit}</span>`;
+  }
+  function row(label,lv,rv,d=''){
+    return `<tr><td>${label}</td><td style="color:#3b82f6">${lv}</td><td style="color:${R.color}">${rv}</td><td>${d}</td></tr>`;
+  }
+  function shead(label){
+    return `<tr class="sh"><td colspan="4">${label}</td></tr>`;
+  }
+
+  const lH = KL.H; const rH = R.H;
+  const lL = KL.L; const rL = R.L;
+  const lW = KL.W; const rW = R.W;
+
+  document.getElementById('specBody').innerHTML =
+    shead('📐 ขนาด Side View (L × H)')+
+    row('ยาว (L)', lL.toLocaleString()+' mm', rL.toLocaleString()+' mm', diff(lL,rL,' mm'))+
+    row('สูง (H)', lH.toLocaleString()+' mm', rH.toLocaleString()+' mm', diff(lH,rH,' mm'))+
+    shead('📐 ขนาด Front/Rear View (W × H)')+
+    row('กว้าง (W)', lW.toLocaleString()+' mm', rW.toLocaleString()+' mm', diff(lW,rW,' mm'))+
+    row('ระยะฐานล้อ', KL.wb, R.wb, '—')+
+    shead('⚖️ น้ำหนัก')+
+    row('GVW รวมสูงสุด', KL.gvw.toLocaleString()+' kg', R.gvw.toLocaleString()+' kg', diff(KL.gvw,R.gvw,' kg'))+
+    shead('⚡ ระบบ EV')+
+    row('กำลังสูงสุด', KL.kw+' kW', R.kw+' kW', diff(KL.kw,R.kw,' kW'))+
+    row('แรงบิดสูงสุด', KL.torque, R.torque, '—')+
+    row('ความจุแบตเตอรี่', V.battery, R.battery, '—')+
+    row('ระยะวิ่ง', V.range_, R.range_, '—')+
+    row('ความเร็วสูงสุด', KL.speed+' km/h', R.speed+' km/h', diff(KL.speed,R.speed,' km/h'))+
+    row('ยี่ห้อแบตเตอรี่', KL.battery_brand, R.battery_brand, '—')+
+    row('ยาง', KL.tyre, R.tyre, '—')+
+    shead('🏷️ ทั่วไป')+
+    row('ประเภทรถ', 'Tractor Head (หัวลาก)', R.typ, '—')+
+    row('การรับประกัน', KL.warranty, R.warranty, '—');
+}
+
+// INIT
+render();
+</script>
+</body>
+</html>
